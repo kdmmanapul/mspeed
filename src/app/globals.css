@@ -1,26 +1,602 @@
 @import "tailwindcss";
 
+/* ==========================================================================
+   MSpeed design tokens
+   Blue and white lead. Navy carries the dark sections, pearl the light ones,
+   electric blue is the single accent, graphite is reserved for the 3D studio.
+   ========================================================================== */
+
+@theme {
+  --color-royal: #173b82;
+  --color-navy: #0d1e3f;
+  --color-electric: #326bdf;
+  --color-pearl: #f7f8fa;
+  --color-graphite: #151a23;
+
+  /* Supporting neutrals, all pulled toward the brand blue. */
+  --color-ink: #070f20;
+  --color-abyss: #0a1730;
+  --color-slate: #232b3a;
+  --color-steel: #66728a;
+  --color-frost: #a3b3d2;
+  --color-haze: #cfd8e8;
+  --color-mist: #e3e8f1;
+  --color-ice: #edf2fc;
+  --color-sky: #7ea6f5;
+  /* The yellow lane lines of the studio floor. Used only as a status accent. */
+  --color-lane: #f2c53d;
+
+  --font-sans: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  --ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+
+  --breakpoint-3xl: 112rem;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --gutter: clamp(1.25rem, 4.4vw, 4.5rem);
+  --header-h: 4.5rem;
+
+  /* Fluid type scale. */
+  --text-mega: clamp(3.4rem, 1.2rem + 11.2vw, 14.5rem);
+  --text-display: clamp(2.75rem, 1.2rem + 7vw, 9rem);
+  --text-title: clamp(2.1rem, 1.2rem + 3.8vw, 5.25rem);
+  --text-heading: clamp(1.6rem, 1.15rem + 1.9vw, 3rem);
+  --text-lead: clamp(1.2rem, 1.02rem + 0.75vw, 1.75rem);
+  --text-body: clamp(1rem, 0.96rem + 0.18vw, 1.125rem);
+
+  --section: clamp(5.5rem, 3rem + 9vw, 13rem);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
+@media (min-width: 64rem) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --header-h: 5.5rem;
   }
 }
 
+/* ==========================================================================
+   Base
+   ========================================================================== */
+
+html {
+  background: var(--color-pearl);
+  color: var(--color-ink);
+  -webkit-text-size-adjust: 100%;
+  text-rendering: optimizeLegibility;
+  scrollbar-gutter: stable;
+}
+
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: 1.55;
+  font-synthesis: none;
+  overflow-x: clip;
+}
+
+::selection {
+  background: var(--color-electric);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-electric);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.on-dark :focus-visible,
+.on-dark:focus-visible {
+  outline-color: var(--color-sky);
+}
+
+img,
+video,
+canvas,
+svg {
+  display: block;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+.lenis [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+
+/* ==========================================================================
+   Layout primitives
+   ========================================================================== */
+
+@utility shell {
+  width: 100%;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+  max-width: 120rem;
+}
+
+@utility section-y {
+  padding-block: var(--section);
+}
+
+@utility grid-12 {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: clamp(1rem, 2vw, 2rem);
+}
+
+/* ==========================================================================
+   Typography
+   Display type runs expanded and uppercase; text runs at normal width.
+   ========================================================================== */
+
+@utility display {
+  font-stretch: 125%;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: -0.025em;
+  line-height: 0.88;
+  text-wrap: balance;
+}
+
+@utility text-mega {
+  font-size: var(--text-mega);
+}
+@utility text-display {
+  font-size: var(--text-display);
+}
+@utility text-title {
+  font-size: var(--text-title);
+  line-height: 0.94;
+}
+@utility text-heading {
+  font-size: var(--text-heading);
+  line-height: 1.02;
+}
+@utility text-lead {
+  font-size: var(--text-lead);
+  line-height: 1.32;
+  letter-spacing: -0.012em;
+}
+
+/* Small technical label: mono, tracked, uppercase. */
+@utility eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  line-height: 1.2;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+@utility wide {
+  font-stretch: 125%;
+}
+
+@utility slant {
+  font-style: italic;
+  font-stretch: 125%;
+}
+
+.prose-measure {
+  max-width: 62ch;
+}
+
+/* Hairlines */
+@utility rule {
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* ==========================================================================
+   Interaction details
+   ========================================================================== */
+
+/* Underline that draws in from the left and exits to the right. */
+.link-line {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-size: 0% 1px;
+  background-position: 100% 100%;
+  transition: background-size 0.5s var(--ease-expo);
+  padding-bottom: 2px;
+}
+.link-line:hover,
+.link-line:focus-visible,
+.group:hover .link-line {
+  background-size: 100% 1px;
+  background-position: 0% 100%;
+}
+
+/* Button fill that wipes up from the bottom edge, like a squeegee pass. */
+.btn {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--btn-fill, var(--color-ink));
+  transform: translateY(101%);
+  transition: transform 0.55s var(--ease-expo);
+}
+.btn:hover::before,
+.btn:focus-visible::before {
+  transform: translateY(0);
+}
+.btn .btn-arrow {
+  transition: transform 0.55s var(--ease-expo);
+}
+.btn:hover .btn-arrow,
+.btn:focus-visible .btn-arrow {
+  transform: translate(3px, -3px);
+}
+
+/* Faint hexagonal field, echoing the LED ceiling of the detailing bay. */
+.hex-field {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='84' height='145.5' viewBox='0 0 84 145.5'%3E%3Cpath d='M42 0l42 24.25v48.5L42 97 0 72.75v-48.5zM0 97l42 24.25V145.5M84 97l-42 24.25' fill='none' stroke='%23ffffff' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
+  background-size: 84px 145.5px;
+}
+
+/* Registration ticks on the corners of framed media. */
+.ticks {
+  position: relative;
+}
+.ticks::before,
+.ticks::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0.9;
+}
+.ticks::before {
+  top: -1px;
+  left: -1px;
+  border-top: 1px solid currentColor;
+  border-left: 1px solid currentColor;
+}
+.ticks::after {
+  bottom: -1px;
+  right: -1px;
+  border-bottom: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+}
+
+/* ==========================================================================
+   Scroll reveals (CSS driven, toggled by the Reveal component)
+   Content is visible by default; the hidden state only applies once the
+   pre-hydration script has confirmed that JavaScript and motion are available.
+   ========================================================================== */
+
+html.motion [data-reveal] {
+  transition:
+    opacity 1s var(--ease-expo) var(--reveal-delay, 0ms),
+    transform 1.2s var(--ease-expo) var(--reveal-delay, 0ms),
+    background-color 0.4s linear var(--reveal-delay, 0ms);
+}
+
+/*
+ * "Pending" = waiting to be revealed. An element is pending before hydration
+ * (so nothing flashes) and after its observer has armed it. If scripts never
+ * arrive, the boot script adds .ready after a few seconds and everything shows.
+ */
+html.motion:not(.ready) [data-reveal="up"]:not([data-inview]),
+html.motion [data-reveal="up"][data-armed]:not([data-inview]) {
+  opacity: 0;
+  transform: translate3d(0, 2.25rem, 0);
+}
+html.motion:not(.ready) [data-reveal="fade"]:not([data-inview]),
+html.motion [data-reveal="fade"][data-armed]:not([data-inview]) {
+  opacity: 0;
+}
+/*
+ * Wipes clip the content, not the observed element: an element that is fully
+ * clipped by its own clip-path never reports as intersecting, so it would
+ * never be revealed.
+ */
+html.motion [data-reveal^="wipe"] > * {
+  clip-path: inset(0 0 0 0);
+  transition:
+    clip-path 1.3s var(--ease-quart) var(--reveal-delay, 0ms),
+    transform 1.8s var(--ease-expo) var(--reveal-delay, 0ms);
+}
+html.motion:not(.ready) [data-reveal^="wipe"]:not([data-inview]),
+html.motion [data-reveal^="wipe"][data-armed]:not([data-inview]) {
+  background-color: transparent;
+}
+html.motion:not(.ready) [data-reveal="wipe"]:not([data-inview]) > *,
+html.motion [data-reveal="wipe"][data-armed]:not([data-inview]) > * {
+  clip-path: inset(0 0 100% 0);
+}
+html.motion:not(.ready) [data-reveal="wipe-x"]:not([data-inview]) > *,
+html.motion [data-reveal="wipe-x"][data-armed]:not([data-inview]) > * {
+  clip-path: inset(0 100% 0 0);
+}
+html.motion:not(.ready) [data-reveal^="wipe"]:not([data-inview]) > .reveal-media,
+html.motion [data-reveal^="wipe"][data-armed]:not([data-inview]) > .reveal-media {
+  transform: scale(1.18);
+}
+html.motion [data-reveal="rule"] {
+  transform-origin: left center;
+  transition: transform 1.4s var(--ease-quart) var(--reveal-delay, 0ms);
+}
+html.motion:not(.ready) [data-reveal="rule"]:not([data-inview]),
+html.motion [data-reveal="rule"][data-armed]:not([data-inview]) {
+  transform: scaleX(0);
+}
+
+/* Headline lines stay hidden until SplitText has measured and masked them. */
+html.motion:not(.ready) [data-split]:not([data-split-ready]) {
+  visibility: hidden;
+}
+
+/* ==========================================================================
+   Page transitions (React <ViewTransition>)
+   The outgoing page lifts and dims; the incoming page rises through a mask.
+   ========================================================================== */
+
+::view-transition-old(.page) {
+  animation: 420ms var(--ease-quart) both page-out;
+}
+::view-transition-new(.page) {
+  animation: 900ms var(--ease-expo) 140ms both page-in;
+}
+::view-transition-group(.page) {
+  z-index: 1;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateY(-2.5rem) scale(0.985);
+    filter: blur(6px);
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(4rem);
+    clip-path: inset(14% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* The header is anchored so it does not take part in the page animation. */
+::view-transition-group(site-header) {
+  z-index: 50;
+  animation: none;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* ==========================================================================
+   Site details
+   ========================================================================== */
+
+/* The hero photograph eases back from a slight push-in as the page opens. */
+html.motion .hero-media {
+  animation: hero-settle 2.8s var(--ease-expo) both;
+}
+@keyframes hero-settle {
+  from {
+    transform: scale(1.14);
+  }
+}
+
+/* Horizontal strips scroll natively; the bar is replaced by a progress line. */
+.filmstrip {
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.filmstrip::-webkit-scrollbar {
+  display: none;
+}
+
+/* Comparison slider: an invisible full-size range input does the dragging. */
+.comparison-range {
+  appearance: none;
+  margin: 0;
+  background: transparent;
+  touch-action: pan-y;
+}
+.comparison-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 2.75rem;
+  height: 100vh;
+}
+.comparison-range::-moz-range-thumb {
+  width: 2.75rem;
+  height: 100vh;
+  border: 0;
+  background: transparent;
+}
+
+/* Disclosure rows (service questions). */
+.disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure .disclosure-icon {
+  transition: transform 0.5s var(--ease-expo);
+}
+.disclosure[open] .disclosure-icon {
+  transform: rotate(45deg);
+}
+
+/* ==========================================================================
+   Design Studio controls
+   ========================================================================== */
+
+/* The studio is a fixed, full-viewport application: no page scrollbar, dark canvas behind it. */
+html:has(.studio-root) {
+  scrollbar-gutter: auto;
+  background: var(--color-ink);
+  overflow: hidden;
+}
+
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.22) transparent;
+  overscroll-behavior: contain;
+}
+
+.studio-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 1.5rem;
+  background: transparent;
+  cursor: pointer;
+}
+.studio-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--color-sky) var(--fill, 50%), rgb(255 255 255 / 0.18) var(--fill, 50%));
+}
+.studio-range::-moz-range-track {
+  height: 2px;
+  background: linear-gradient(to right, var(--color-sky) var(--fill, 50%), rgb(255 255 255 / 0.18) var(--fill, 50%));
+}
+.studio-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-top: calc(-0.4375rem + 1px);
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  transition: transform 0.3s var(--ease-expo);
+}
+.studio-range::-moz-range-thumb {
+  width: 0.875rem;
+  height: 0.875rem;
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+}
+.studio-range:hover::-webkit-slider-thumb,
+.studio-range:focus-visible::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+
+.studio-color {
+  appearance: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.studio-color::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.studio-color::-webkit-color-swatch {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 50%;
+}
+.studio-color::-moz-color-swatch {
+  border: 1px solid rgb(255 255 255 / 0.35);
+  border-radius: 50%;
+}
+
+.studio-dialog {
+  margin: auto;
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  border: 0;
+  background: var(--color-pearl);
+  color: var(--color-ink);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.studio-dialog::backdrop {
+  background: rgb(7 15 32 / 0.78);
+}
+.studio-dialog[open] {
+  animation: dialog-in 0.5s var(--ease-expo) both;
+}
+.studio-dialog[open]::backdrop {
+  animation: backdrop-in 0.35s ease both;
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.5rem);
+    clip-path: inset(0 0 12% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes studio-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(260%);
+  }
+}
+
+/* ==========================================================================
+   Reduced motion
+   ========================================================================== */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
 }
