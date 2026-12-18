@@ -19,6 +19,14 @@ page.on("console", (m) => {
 page.on("pageerror", (e) => errors.push(`${page.url()} :: ${e.message.slice(0, 200)}`));
 const requests = [];
 page.on("request", (r) => requests.push(r.url()));
+const pictures = { prepared: 0, resized: 0, missing: [] };
+page.on("response", (r) => {
+  const url = new URL(r.url());
+  if (url.pathname.startsWith("/_next/image")) pictures.resized += 1;
+  if (!url.pathname.startsWith("/img/")) return;
+  pictures.prepared += 1;
+  if (r.status() >= 400) pictures.missing.push(url.pathname);
+});
 
 /* 1. Every route answers, with one h1 and a title. */
 const routes = [
@@ -51,6 +59,12 @@ for (const [route, status] of [["/nope", 404], ["/services/nope", 404], ["/sitem
   const response = await context.request.get(base + route);
   check(`status ${route}`, response.status() === status, String(response.status()));
 }
+
+check(
+  "pictures: prepared files only, none resized by the server",
+  pictures.prepared > 0 && pictures.resized === 0 && pictures.missing.length === 0,
+  `${pictures.prepared} prepared, ${pictures.resized} resized, ${pictures.missing.length} missing${pictures.missing.length ? ": " + pictures.missing.slice(0, 3).join(", ") : ""}`,
+);
 
 /* 2. The homepage carries no 3D payload. */
 requests.length = 0;
@@ -141,7 +155,55 @@ check("no JavaScript: headline visible", h1Visible);
 await nojs.close();
 await browser.close();
 
-/* 8. No WebGL: the studio falls back to specification mode. */
+/* 8. Phone: the menu button is on screen and works, and the header does not flicker while scrolling. */
+const phones = await chromium.launch({ channel: "chrome", headless: true });
+for (const width of [320, 390, 500]) {
+  const phone = await phones.newContext({ viewport: { width, height: 800 }, hasTouch: true, isMobile: true });
+  const mp = await phone.newPage();
+  await mp.goto(base + "/", { waitUntil: "load" });
+  await mp.waitForTimeout(500);
+  const toggle = mp.locator('header button[aria-controls="site-menu"]');
+  const box = await toggle.boundingBox();
+  const onScreen = !!box && box.x >= 0 && box.x + box.width <= width;
+  let opens = false;
+  if (onScreen) {
+    await toggle.click();
+    await mp.waitForTimeout(700);
+    opens = await mp.locator("#site-menu").getByRole("link", { name: /Services/ }).isVisible();
+    await toggle.click();
+    await mp.waitForTimeout(700);
+  }
+  check(`phone ${width}px: menu button on screen and opens the menu`, onScreen && opens, box ? `button at ${Math.round(box.x)}-${Math.round(box.x + box.width)}` : "no button");
+
+  if (width === 390) {
+    await mp.evaluate(() => {
+      const header = document.querySelector("header");
+      window.__changes = 0;
+      let last = header.hasAttribute("data-hidden");
+      const sample = () => {
+        const now = header.hasAttribute("data-hidden");
+        if (now !== last) window.__changes += 1;
+        last = now;
+        requestAnimationFrame(sample);
+      };
+      sample();
+    });
+    await mp.mouse.move(width / 2, 400);
+    for (let flick = 0; flick < 5; flick += 1) {
+      for (let step = 0; step < 4; step += 1) {
+        await mp.mouse.wheel(0, 120);
+        await mp.waitForTimeout(40);
+      }
+      await mp.waitForTimeout(1200);
+    }
+    const changes = await mp.evaluate(() => window.__changes);
+    check("header: hides once on the way down, no flicker", changes === 1, `${changes} change(s) in five flicks down`);
+  }
+  await phone.close();
+}
+await phones.close();
+
+/* 9. No WebGL: the studio falls back to specification mode. */
 const plain = await chromium.launch({ channel: "chrome", headless: true, args: ["--disable-gpu", "--disable-3d-apis"] });
 const pp = await plain.newPage({ viewport: { width: 1440, height: 900 } });
 await pp.goto(base + "/studio", { waitUntil: "load" });

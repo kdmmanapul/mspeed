@@ -62,18 +62,43 @@ export function SiteHeader() {
   const close = useCallback(() => setOpen(false), []);
 
   // Solid bar once the page has scrolled; tucks away on the way down, returns on the way up.
+  // The bar reacts to distance travelled in one direction, never to speed: a scroll that is
+  // slowing down is still going the same way, and must not bring the bar back.
   useEffect(() => {
     const el = header.current;
     if (!el) return;
-    let last = window.scrollY;
+    const KEEP_UNTIL = 480; // always shown this close to the top
+    const HIDE_AFTER = 56; // travelled down since the last turn
+    const SHOW_AFTER = 28; // travelled up since the last turn
+    const position = () => {
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      return Math.min(Math.max(window.scrollY, 0), Math.max(max, 0)); // ignores rubber-band overscroll
+    };
+    let last = position();
+    let turn = last; // where the current direction began
+    let direction = 0;
+    let hidden = false;
     let frame = 0;
+    const setHidden = (next: boolean) => {
+      if (next === hidden) return;
+      hidden = next;
+      el.toggleAttribute("data-hidden", next);
+    };
     const update = () => {
       frame = 0;
-      const y = window.scrollY;
+      const y = position();
       el.toggleAttribute("data-scrolled", y > 24);
-      el.toggleAttribute("data-hidden", y > 480 && y > last + 2);
-      if (y < last - 2 || y <= 480) el.removeAttribute("data-hidden");
-      last = y;
+      if (y !== last) {
+        const now = y > last ? 1 : -1;
+        if (now !== direction) {
+          direction = now;
+          turn = last;
+        }
+        if (y <= KEEP_UNTIL) setHidden(false);
+        else if (y - turn > HIDE_AFTER) setHidden(true);
+        else if (turn - y > SHOW_AFTER) setHidden(false);
+        last = y;
+      }
     };
     const onScroll = () => {
       frame ||= requestAnimationFrame(update);
@@ -136,7 +161,7 @@ export function SiteHeader() {
             href="/contact"
             size="md"
             variant="primary"
-            className="hidden sm:inline-flex group-data-[open]/header:invisible xl:ml-4"
+            className="max-sm:hidden group-data-[open]/header:invisible xl:ml-4"
           >
             Request a quote
           </ButtonLink>
@@ -147,7 +172,7 @@ export function SiteHeader() {
             aria-expanded={open}
             aria-controls="site-menu"
             onClick={() => setOpen((value) => !value)}
-            className="flex h-12 items-center gap-3 xl:hidden"
+            className="flex h-12 shrink-0 items-center gap-3 xl:hidden"
           >
             <span className="wide text-[0.72rem] font-medium uppercase tracking-[0.1em]">{open ? "Close" : "Menu"}</span>
             <span aria-hidden="true" className="relative block h-3 w-7">

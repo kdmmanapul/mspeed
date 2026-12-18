@@ -9,8 +9,9 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "build:vehicle": "node scripts/build-vehicle.mjs",
-    "build:images": "node scripts/build-images.mjs",
-    "build:stills": "node scripts/render-stills.mjs",
+    "build:images": "node scripts/build-images.mjs && node scripts/size-images.mjs",
+    "build:stills": "node scripts/render-stills.mjs && node scripts/size-images.mjs",
+    "build:sizes": "node scripts/size-images.mjs",
     "build:og": "node scripts/render-og.mjs"
   },
   "dependencies": {

@@ -35,11 +35,12 @@ npm run start
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript, no output |
 | `npm run build:vehicle` | Rebuilds `public/models/concept-gt.glb` from the source model |
-| `npm run build:images` | Rebuilds the photo crops in `src/assets/images` from `assets-src/photos` |
-| `npm run build:stills` | Renders the 3D still images used around the site (needs a running site and Chrome) |
+| `npm run build:images` | Rebuilds the photo crops in `src/assets/images` from `assets-src/photos`, then runs `build:sizes` |
+| `npm run build:stills` | Renders the 3D still images used around the site (needs a running site and Chrome), then runs `build:sizes` |
+| `npm run build:sizes` | Writes every picture in every width to `public/img` (see "Pictures and server memory") |
 | `npm run build:og` | Renders the social sharing card (needs Chrome and access to Google Fonts) |
 
-The four `build:*` scripts produce files that are already checked in. Run one only after changing its inputs.
+The `build:*` scripts produce files that are already checked in. Run one only after changing its inputs, and commit what it writes.
 
 ## Environment variables
 
@@ -70,7 +71,7 @@ src/
   lib/                 Message building, structured data, GSAP setup
   proxy.ts             Returns a real 404 for unknown service and location addresses
 assets-src/            Source photographs and the source 3D model, with its licence
-public/                The optimised model and the lighting environment
+public/                The optimised model, the lighting environment and the prepared pictures (img/)
 scripts/               Asset pipelines; scripts/dev holds test and inspection aids
 docs/                  CONTENT-SOURCES.md
 ```
@@ -113,6 +114,19 @@ The 3D scene is loaded only on `/studio`. The homepage shows still images render
 
 Nothing else in the studio is specific to one vehicle.
 
+## Pictures and server memory
+
+The server never resizes a picture. The Next.js image optimiser does that work at the first request for each size, and on this site it took the server from about 110 MB to 439 MB with eight visitors. A 512 MB host, such as a small Render instance, runs out of memory and restarts.
+
+So every picture is prepared beforehand:
+
+- `npm run build:sizes` reads `src/assets/images` and writes each picture as WebP in every width a browser may ask for, to `public/img`. It also writes `src/lib/image-manifest.json`.
+- `src/lib/image-loader.ts` points `next/image` at those files. `next.config.ts` switches the optimiser off by naming that loader.
+
+After adding or changing a picture, run `npm run build:sizes` and commit the files. A picture that has not been prepared still shows, at its original size. Do not remove the loader from `next.config.ts`.
+
+With the prepared files the server stays between 180 and 225 MB under the same eight visitors, measured on a Windows PC with `scripts/dev/memory-check.mjs`. Linux figures will differ somewhat.
+
 ## Quotation requests
 
 The form builds a plain-text message from the visitor's details and, if they came from the studio, their design.
@@ -146,7 +160,13 @@ npm run start -- -p 3200
 node scripts/dev/site-check.mjs http://localhost:3200
 ```
 
-It covers every route, 404s, the sitemap, navigation, the studio (share link, download, saved designs), the quotation form, reduced motion, no JavaScript and no WebGL.
+It covers every route, 404s, the sitemap, navigation, the studio (share link, download, saved designs), the quotation form, the menu button on phones, reduced motion, no JavaScript and no WebGL. It also fails if the server resizes a picture.
+
+`scripts/dev/memory-check.mjs` starts the production server itself, sends eight visitors through the main pages at once and reports the server's memory:
+
+```bash
+node scripts/dev/memory-check.mjs
+```
 
 ## Deployment
 
